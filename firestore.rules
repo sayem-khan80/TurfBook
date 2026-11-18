@@ -1,0 +1,73 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function myDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function isAdmin() { return signedIn() && myDoc().role == 'admin'; }
+    function isApproved() { return signedIn() && myDoc().status == 'approved'; }
+
+    // ---- Users: customers can only create their own *pending* profile and spend coins.
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create: if signedIn() && request.auth.uid == uid
+                    && request.resource.data.role == 'customer'
+                    && request.resource.data.status == 'pending'
+                    && request.resource.data.coins == 0;
+      allow update: if isAdmin()
+                    || (signedIn() && request.auth.uid == uid
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coins'])
+                        && request.resource.data.coins < resource.data.coins);
+      allow delete: if isAdmin();
+    }
+
+    // ---- Turf settings: everyone can read, only admin can change.
+    match /config/{doc} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // ---- Slots: public availability only (no names, no payment details).
+    match /slots/{slotId} {
+      allow read: if signedIn();
+
+      allow create: if isApproved()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.status == 'held'
+                    && slotId == request.resource.data.date + '_' + string(request.resource.data.slotNo)
+                    && request.resource.data.holdExpiresAt <= request.time + duration.value(10, 'm');
+
+      allow update: if isAdmin()
+        || (isApproved() && request.resource.data.uid == request.auth.uid && (
+              // 1) take over a free slot (cancelled, or someone's expired hold)
+              (request.resource.data.status == 'held'
+                && slotId == request.resource.data.date + '_' + string(request.resource.data.slotNo)
+                && request.resource.data.holdExpiresAt <= request.time + duration.value(10, 'm')
+                && (resource.data.status == 'cancelled'
+                    || (resource.data.status == 'held' && resource.data.holdExpiresAt < request.time)))
+              ||
+              // 2) turn my own live hold into a pending booking
+              (resource.data.uid == request.auth.uid
+                && resource.data.status == 'held'
+                && resource.data.holdExpiresAt > request.time
+                && request.resource.data.status == 'pending'
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+        ));
+
+      allow delete: if isAdmin()
+                    || (signedIn() && resource.data.uid == request.auth.uid && resource.data.status == 'held');
+    }
+
+    // ---- Payments: private to the customer and the admin.
+    match /payments/{pid} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+      allow create: if isApproved()
+                    && request.resource.data.uid == request.auth.uid
+                    && request.resource.data.status == 'pending'
+                    && get(/databases/$(database)/documents/slots/$(request.resource.data.slotId)).data.uid == request.auth.uid
+                    && get(/databases/$(database)/documents/slots/$(request.resource.data.slotId)).data.status == 'held';
+      allow update: if isAdmin();
+      allow delete: if false;
+    }
+  }
+}

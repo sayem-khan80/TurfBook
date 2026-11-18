@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- pitch outline -->
+    <path
+        android:pathData="M30,38 L78,38 L78,70 L30,70 Z"
+        android:strokeColor="@color/accent"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+    <!-- halfway line -->
+    <path
+        android:pathData="M54,38 L54,70"
+        android:strokeColor="@color/accent"
+        android:strokeWidth="3" />
+    <!-- centre circle -->
+    <path
+        android:pathData="M46,54 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3" />
+</vector>

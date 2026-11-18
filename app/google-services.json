@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "568240153121",
+    "project_id": "turfbook-a41cf",
+    "storage_bucket": "turfbook-a41cf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:568240153121:android:a2024a66a420401213f960",
+        "android_client_info": {
+          "package_name": "com.example.turfbook"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBgCgxLt1-8DDBHpt8IZyChzWDgYT0Jk8o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
